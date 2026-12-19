@@ -19,11 +19,22 @@ import (
 
 func TestMain(m *testing.M) {
 	macDialogOff = true
-	// The developer may be inside Herdr. Tests that want that prompt set it
-	// themselves. Leaving it set would open a real pane.
-	os.Unsetenv("HERDR_ENV")
-	os.Unsetenv("HERDR_PANE_ID")
-	os.Unsetenv("HERDR_SOCKET_PATH")
+	ancestorAgentCheckOff = true
+	// The developer may be inside Herdr, Lattice, or an agent TUI. Tests that
+	// want those prompts set them explicitly.
+	for _, key := range []string{
+		"HERDR_ENV", "HERDR_PANE_ID", "HERDR_SOCKET_PATH",
+		"LATTICE_ENV", "LATTICE_RUNTIME_DIR", "LATTICE_BUS_SOCKET", "LATTICE_PANE_ID", "LATTICE_SEAT_ID",
+		"POGO_LATTICE_MODAL",
+		"AGENT", "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_TRAJECTORY_ID",
+		"GROK_SESSION_ID", "GROK_CLI", "GROK_AGENT", "GROK_BUILD", "GROK_BUILD_SESSION",
+		"CODEX_SANDBOX", "CODEX_THREAD_ID", "CODEX_CLI", "CODEX_CI", "CODEX_SESSION_ID",
+		"OPENCODE", "OPENCODE_SESSION", "OPENCODE_CLIENT",
+		"CLAUDECODE", "CLAUDE_CODE", "CLAUDE_CODE_ENTRYPOINT",
+		"CURSOR_AGENT", "GEMINI_CLI", "AIDER",
+	} {
+		os.Unsetenv(key)
+	}
 	os.Exit(m.Run())
 }
 
@@ -32,11 +43,14 @@ func quietEnv(t *testing.T) string {
 	dir := t.TempDir()
 	for _, key := range []string{
 		"POGO_ASKPASS", "POGO_DEBUG", "POGO_TTY_TIMEOUT", "POGO_PROMPT_TIMEOUT",
+		"POGO_FORCE_TERMINAL", "POGO_LATTICE_MODAL",
 		"VSCODE_GIT_IPC_HANDLE", "VSCODE_GIT_IPC_AUTH_TOKEN",
 		"DISPLAY", "WAYLAND_DISPLAY", "MIR_SOCKET",
 		"XDG_CURRENT_DESKTOP", "XDG_RUNTIME_DIR",
 		"SSH_CONNECTION", "SSH_CLIENT", "WSL_DISTRO_NAME", "WSL_INTEROP",
 		"TMUX", "STY", "GCR_SSH_ASKPASS_SOCKET",
+		"LATTICE_ENV", "LATTICE_RUNTIME_DIR", "LATTICE_BUS_SOCKET", "LATTICE_PANE_ID", "LATTICE_SEAT_ID",
+		"HERDR_ENV", "HERDR_PANE_ID", "HERDR_SOCKET_PATH",
 	} {
 		t.Setenv(key, "")
 	}

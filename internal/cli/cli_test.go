@@ -99,20 +99,17 @@ func TestHelpFormsMatch(t *testing.T) {
 		if longOut != shortOut || longOut != helpOut {
 			t.Fatalf("%s help text mismatch\n--help:\n%s\n-h:\n%s\nhelp:\n%s", cmd, longOut, shortOut, helpOut)
 		}
-		for _, heading := range []string{"Purpose\n", "Synopsis\n", "Arguments\n", "Flags\n", "Examples\n", "Common workflows\n", "Framework notes\n", "Security notes\n", "Exit codes\n"} {
+		for _, heading := range []string{"Usage\n", "Flags\n", "Examples\n", "Notes\n", "Exit codes\n"} {
 			if !strings.Contains(longOut, heading) {
 				t.Errorf("%s help missing %q", cmd, heading)
 			}
-		}
-		if strings.Count(longOut, "\n    1. ") != 1 || !strings.Contains(longOut, "\n    2. ") || !strings.Contains(longOut, "\n    3. ") {
-			t.Errorf("%s help should have at least 3 examples\n%s", cmd, longOut)
 		}
 		if !strings.Contains(longOut, "passphrase") {
 			t.Errorf("%s help should explain passphrase in plain language", cmd)
 		}
 		switch cmd {
 		case "init", "edit", "run", "encrypt", "decrypt", "keys", "convert", "rekey":
-			if !strings.Contains(longOut, "--allow-short-passphrase") || !strings.Contains(longOut, "whitespace-only") {
+			if !strings.Contains(longOut, "--allow-short-passphrase") {
 				t.Errorf("%s help missing short-passphrase flag", cmd)
 			}
 		}
@@ -155,15 +152,15 @@ func TestHelpFormsMatch(t *testing.T) {
 	if !strings.Contains(g1, "Quick start") {
 		t.Fatal("global help missing quick start")
 	}
-	for _, phrase := range []string{"pogo keys", "pogo decrypt .env.enc -f .env", "pogo decrypt -f .env.enc -o .env"} {
+	for _, phrase := range []string{"pogo keys", "pogo decrypt .env.enc -o .env", "completion"} {
 		if !strings.Contains(g1, phrase) {
 			t.Errorf("global help missing %q", phrase)
 		}
 	}
-	if !strings.Contains(g1, "--allow-short-passphrase") || !strings.Contains(g1, "short passphrases are much easier to guess") {
+	if !strings.Contains(g1, "--allow-short-passphrase") {
 		t.Fatal("global help missing --allow-short-passphrase")
 	}
-	for _, heading := range []string{"Purpose\n", "Synopsis\n", "Flags\n", "Examples\n", "Exit codes\n"} {
+	for _, heading := range []string{"Usage\n", "Commands\n", "Flags\n", "Notes\n", "Exit codes\n"} {
 		if !strings.Contains(g1, heading) {
 			t.Errorf("global help missing %q", heading)
 		}
@@ -194,25 +191,25 @@ func TestUnknownCommandAndFlag(t *testing.T) {
 }
 
 func TestUsageAndShortPassphrase(t *testing.T) {
-	code, _, stderr := runCLI(t)
-	if code != 1 || !strings.Contains(stderr, "No command given") {
-		t.Fatalf("no args %d %s", code, stderr)
+	code, stdout, stderr := runCLI(t)
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "Quick start") {
+		t.Fatalf("no args %d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	code, _, stderr = runCLI(t, "run")
-	if code != 1 || !strings.Contains(stderr, "--") {
-		t.Fatalf("run usage %d %s", code, stderr)
+	code, stdout, stderr = runCLI(t, "run")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "pogo run") || !strings.Contains(stdout, "--") {
+		t.Fatalf("run bare help %d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 	code, _, stderr = runCLI(t, "run", "npm", "start")
 	if code != 1 || !strings.Contains(stderr, "pogo run -- npm") {
 		t.Fatalf("run missing dash %d %s", code, stderr)
 	}
-	code, _, stderr = runCLI(t, "encrypt")
-	if code != 1 {
-		t.Fatalf("encrypt usage %d %s", code, stderr)
+	code, stdout, stderr = runCLI(t, "encrypt")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "pogo encrypt") {
+		t.Fatalf("encrypt bare help %d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	code, _, stderr = runCLI(t, "convert")
-	if code != 1 {
-		t.Fatalf("convert usage %d %s", code, stderr)
+	code, stdout, stderr = runCLI(t, "convert")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "pogo convert") {
+		t.Fatalf("convert bare help %d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 	dir := t.TempDir()
 	t.Setenv("POGO_TEST_PASS", "short")
@@ -315,7 +312,7 @@ func TestSkillAndVersion(t *testing.T) {
 		t.Fatalf("--version %d %q", code, stdout)
 	}
 	code, stdout, _ = runCLI(t, "version", "--help")
-	if code != 0 || !strings.Contains(stdout, "pogo 1.0.9") {
+	if code != 0 || !strings.Contains(stdout, "pogo 1.0.10") {
 		t.Fatalf("version help %d %q", code, stdout)
 	}
 	code, stdout, stderr = runCLI(t, "skill", "--list")

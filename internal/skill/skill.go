@@ -43,23 +43,23 @@ type Framework struct {
 
 // Frameworks returns sections in document order.
 func Frameworks() []Framework {
-	text := string(Document)
+	text := string(frameworks)
 	const marker = "## framework "
 	var out []Framework
 	rest := text
 	for {
-		i := strings.Index(rest, marker)
-		if i < 0 {
+		idx := findHeading(rest, marker)
+		if idx < 0 {
 			break
 		}
-		rest = rest[i+len(marker):]
+		rest = rest[idx+len(marker):]
 		lineEnd := strings.IndexByte(rest, '\n')
 		if lineEnd < 0 {
 			break
 		}
 		id := strings.TrimSpace(rest[:lineEnd])
 		rest = rest[lineEnd+1:]
-		next := strings.Index(rest, marker)
+		next := findHeading(rest, marker)
 		body := rest
 		if next >= 0 {
 			body = rest[:next]
@@ -70,6 +70,16 @@ func Frameworks() []Framework {
 		}
 	}
 	return out
+}
+
+func findHeading(s, marker string) int {
+	if strings.HasPrefix(s, marker) {
+		return 0
+	}
+	if i := strings.Index(s, "\n"+marker); i >= 0 {
+		return i + 1
+	}
+	return -1
 }
 
 // FrameworkByID returns the section including its heading.

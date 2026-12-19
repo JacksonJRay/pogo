@@ -243,6 +243,16 @@ func promptOutOfBand(prompt, file string, kind PromptKind) ([]byte, error) {
 		}
 	}
 
+	if ok, skip := latticeAvailable(); ok {
+		pass, err := askLattice(prompt, file, kind)
+		if finishedPrompt(err) {
+			return pass, err
+		}
+		note("Lattice Web UI prompt could not be shown")
+	} else if skip != "" {
+		note(skip)
+	}
+
 	if ok, skip := herdrAvailable(); ok {
 		hint, line := ovisLines(prompt, file, kind)
 		pass, err := askHerdr(hint, line)

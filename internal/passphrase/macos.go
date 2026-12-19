@@ -38,40 +38,6 @@ func SetMacDialogForTest(off bool) func() {
 	return func() { macDialogOff = old }
 }
 
-// agentSession reports whether this process was started by an agent that
-// cannot type a passphrase. A person at a real terminal is not one of these.
-func agentSession() bool {
-	if os.Getenv("POGO_FORCE_TERMINAL") == "1" {
-		return false
-	}
-	if os.Getenv("AGENT") == "1" {
-		return true
-	}
-	for _, key := range []string{
-		"OPENCODE",
-		"CLAUDECODE",
-		"CLAUDE_CODE",
-		"CURSOR_AGENT",
-		"CODEX_SANDBOX",
-		"CODEX_THREAD_ID",
-		"GEMINI_CLI",
-		"AIDER",
-	} {
-		if strings.TrimSpace(os.Getenv(key)) != "" {
-			return true
-		}
-	}
-	return false
-}
-
-func useMacDialogInsteadOfTerminal() bool {
-	if !agentSession() {
-		return false
-	}
-	ok, _ := macDialogAvailable()
-	return ok
-}
-
 // macDialogAvailable reports whether a macOS password window can be shown.
 // An empty reason means this step does not apply and should not be listed.
 func macDialogAvailable() (bool, string) {

@@ -124,7 +124,18 @@ func askHerdr(hint, line string) ([]byte, error) {
 	select {
 	case got := <-acc:
 		return take(got)
-	case <-runDone:
+	case runErr := <-runDone:
+		if ctx.Err() != nil {
+			return nil, &PromptTimeoutError{What: HerdrLabel, Wait: wait}
+		}
+		if runErr == nil {
+			select {
+			case got := <-acc:
+				return take(got)
+			case <-ctx.Done():
+				return nil, &PromptTimeoutError{What: HerdrLabel, Wait: wait}
+			}
+		}
 		timer := time.NewTimer(100 * time.Millisecond)
 		defer timer.Stop()
 		select {

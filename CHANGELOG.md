@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-19 — 1.0.10
+
+- Redesigned the CLI help output (`pogo`, `pogo --help`, `pogo <cmd> --help`, `pogo help <cmd>`) with clean aligned sections, crisp examples, and TTY-aware subtle color (`NO_COLOR` respected).
+- Bare commands (`pogo`, `pogo run`, `pogo encrypt`, `pogo convert`, `pogo completion`, and `pogo decrypt` / `edit` / `keys` / `rekey` when no `.env.enc` exists in the current directory) now print their usage guide cleanly and exit 0 instead of throwing errors.
+- Fixed `pogo decrypt <file> -f <outfile>` for encrypted files whose names do not end in `.enc` (detects Pogo's `POGO\x01` header and file existence so `pogo decrypt .env.prod -f .env.prod-decrypted` works seamlessly).
+- Added shell tab completion via `pogo completion bash|zsh|fish` (completes subcommands, per-command flags, framework IDs, files, and post-`--` commands). Fixed `pogo skill --list` to match only line-start `## framework` headings.
+- Added **Lattice Web UI** pkexec-style secret prompt backend (`Lattice`, via `lattice secret-prompt`) and expanded agent-TUI detection (`codex`, `agy`, `opencode`, `grok`, `claude`, `aider`, plus Linux ancestor process inspection) so running `pogo` inside an agent TUI bubbles out-of-band to Lattice Web UI (primary in Lattice) or Herdr/Ovis even when the TUI allocates a PTY, keeping passphrases completely out of the agent's PTY and context (`POGO_FORCE_TERMINAL=1` still overrides).
+- Hardened the binary and resolved all 6 Go `1.27.2` stdlib CVEs (`GO-2026-7051`, `GO-2026-7052`, `GO-2026-7038`, `GO-2026-6809`, `GO-2026-6859`, `GO-2026-7049`): upgraded toolchain to `go1.27.5`, upgraded `golang.org/x/crypto` (`v0.61.0`), `golang.org/x/sys` (`v0.51.0`), `golang.org/x/term` (`v0.49.0`) through Depot with zero waivers, enabled `-s -w` symbol/DWARF stripping, and added Linux `PR_SET_DUMPABLE=0` ptrace/core-dump hardening.
+
 ## 2026-11-25 — 1.0.9
 
 - Inside Herdr, when stdin is not a terminal, Pogo opens a temporary pane and asks there. Ovis shows its masked Password or PIN field. The answer comes back on a private socket and is not typed into the agent's pane. The pane is closed afterward. `POGO_ASKPASS` and the editor prompt still win when they are set. `pogo doctor` reports `Herdr`.

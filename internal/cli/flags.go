@@ -2,13 +2,17 @@ package cli
 
 import (
 	"fmt"
+	"io"
+	"os"
 	"strings"
+
+	"pogo/internal/filefmt"
 )
 
 const defaultEnc = ".env.enc"
 
 var commandNames = []string{
-	"init", "edit", "run", "encrypt", "decrypt", "keys", "convert", "rekey", "skill", "help", "version", "upgrade", "docker", "doctor",
+	"init", "edit", "run", "encrypt", "decrypt", "keys", "convert", "rekey", "completion", "skill", "help", "version", "upgrade", "docker", "doctor",
 }
 
 // valueFlags take an argument. Bool flags do not.
@@ -38,8 +42,9 @@ var commandFlags = map[string][]string{
 	"decrypt": {"-f", "--file", "-o", "--output", "--key-env", "--key-stdin", "--allow-short-passphrase", "--env", "--force"},
 	"keys":    {"-f", "--file", "--key-env", "--key-stdin", "--allow-short-passphrase", "--env"},
 	"convert": {"-f", "--file", "-o", "--output", "--key-env", "--key-stdin", "--allow-short-passphrase", "--force", "--delete-original", "--keep-original"},
-	"rekey":   {"-f", "--file", "--key-env", "--key-stdin", "--allow-short-passphrase", "--new-key-env"},
-	"skill":   {"--list", "--framework"},
+	"rekey":      {"-f", "--file", "--key-env", "--key-stdin", "--allow-short-passphrase", "--new-key-env"},
+	"completion": {},
+	"skill":      {"--list", "--framework"},
 	"help":    {},
 	"version": {},
 	"upgrade": {"--check", "--yes"},
@@ -568,9 +573,12 @@ func decryptPaths(flag string, flagSet bool, pos []string, output string, output
 		case 0:
 			toStdout = true
 		case 1:
-			// pogo decrypt .env.enc -f .env writes .env.
-			// pogo decrypt -f .env.enc ./secrets.env still treats -f as the encrypted file.
-			if pos[0] != flag && strings.HasSuffix(pos[0], ".enc") && !strings.HasSuffix(flag, ".enc") {
+			// pogo decrypt .env.enc -f .env (or pogo decrypt .env.prod -f .env.out)
+			// treats the positional as encrypted input and -f as destination when
+			// positional ends in .enc, starts with Pogo's file header, or exists
+			// while -f does not. pogo decrypt -f .env.enc ./secrets.env still treats
+			// -f as the encrypted file.
+			if pos[0] != flag && treatFlagAsDecryptOut(pos[0], flag) {
 				enc = pos[0]
 				outfile = flag
 			} else {
@@ -607,4 +615,56 @@ func decryptPaths(flag string, flagSet bool, pos []string, output string, output
 
 func conflict(flag, positional string) error {
 	return fmt.Errorf("You gave two different encrypted-file paths: -f says %q and the positional argument says %q.\nUse only one of them.\nExample: pogo edit -f .env.enc", flag, positional)
+}
+
+func treatFlagAsDecryptOut(posPath, flagPath string) bool {
+	if strings.HasSuffix(posPath, ".enc") && !strings.HasSuffix(flagPath, ".enc") {
+		return true
+	}
+	if isPogoEncryptedFile(posPath) && !isPogoEncryptedFile(flagPath) {
+		return true
+	}
+	if !strings.HasSuffix(flagPath, ".enc") && fileExistsBool(posPath) && !fileExistsBool(flagPath) {
+		return true
+	}
+	return false
+}
+
+func isPogoEncryptedFile(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	var hdr [5]byte
+	if _, err := io.ReadFull(f, hdr[:]); err != nil {
+		return false
+	}
+	return string(hdr[:4]) == filefmt.Magic && hdr[4] == filefmt.FormatVersion
+}
+
+func fileExistsBool(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func isBareInvocation(opts options) bool {
+	return !opts.fileSet &&
+		!opts.outputSet &&
+		opts.keyEnv == "" &&
+		!opts.keyStdin &&
+		!opts.allowShort &&
+		!opts.envSet &&
+		!opts.force &&
+		!opts.noOverride &&
+		!opts.deleteOriginal &&
+		!opts.keepOriginal &&
+		opts.newKeyEnv == "" &&
+		opts.framework == "" &&
+		!opts.list &&
+		!opts.upgradeCheck &&
+		!opts.upgradeYes &&
+		opts.pinVersion == "" &&
+		len(opts.positionals) == 0 &&
+		!opts.hasDD
 }

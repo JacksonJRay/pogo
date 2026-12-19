@@ -8,7 +8,7 @@ import (
 )
 
 // version is the release printed by `pogo version`.
-var version = "1.0.9"
+var version = "1.0.10"
 
 func main() {
 	if os.Getenv("POGO_HERDR_RESPONDER") == "1" {

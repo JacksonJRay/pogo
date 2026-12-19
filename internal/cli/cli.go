@@ -12,8 +12,7 @@ func Main(args []string, version string) int {
 	bestEffortDisableCoreDump()
 	if len(args) == 0 {
 		fmt.Fprint(os.Stdout, globalHelp())
-		fmt.Fprintln(os.Stderr, "No command given. The quick start is above. Run `pogo help` for the same page.")
-		return 1
+		return 0
 	}
 	p, err := parseArgs(args)
 	if err != nil {

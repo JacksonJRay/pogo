@@ -206,11 +206,11 @@ func readStdinPipe() ([]byte, error) {
 }
 
 // readFromUser prompts on a terminal, or through an out-of-band backend
-// when stdin is not a terminal.
+// when stdin is not a terminal or an AI agent TUI owns the terminal.
 func readFromUser(prompt, file string, kind PromptKind) ([]byte, error) {
 	interactive := term.IsTerminal(int(os.Stdin.Fd()))
 	shown := ovisTerminalPrompt(prompt, file, kind)
-	if interactive && !useMacDialogInsteadOfTerminal() {
+	if interactive && !useOutOfBandInsteadOfTerminal() {
 		return readInteractive(shown)
 	}
 	pass, err := promptOutOfBand(prompt, file, kind)

@@ -49,6 +49,8 @@ func dispatch(cmd string, opts options, version string) (int, error) {
 		return cmdConvert(opts)
 	case "rekey":
 		return cmdRekey(opts)
+	case "completion":
+		return cmdCompletion(opts)
 	case "skill":
 		return cmdSkill(opts)
 	case "docker":
@@ -114,6 +116,10 @@ func cmdEdit(opts options) (int, error) {
 		return 1, err
 	}
 	if !ok {
+		if isBareInvocation(opts) {
+			fmt.Fprint(os.Stdout, mustHelp("edit"))
+			return 0, nil
+		}
 		return 1, missingEnc(enc)
 	}
 	choice, err := editfile.Select()
@@ -147,6 +153,10 @@ func cmdEdit(opts options) (int, error) {
 }
 
 func cmdRun(opts options) (int, error) {
+	if isBareInvocation(opts) {
+		fmt.Fprint(os.Stdout, mustHelp("run"))
+		return 0, nil
+	}
 	if !opts.hasDD || len(opts.runCmd) == 0 {
 		if len(opts.positionals) > 0 && !opts.hasDD {
 			return 1, fmt.Errorf("pogo run needs the program after --.\nExample: pogo run -- %s\nWithout --, those words are not a program. They would be read as an encrypted file name.", strings.Join(opts.positionals, " "))
@@ -214,6 +224,14 @@ func cmdConvert(opts options) (int, error) {
 }
 
 func encryptLike(opts options, convert bool) (int, error) {
+	if isBareInvocation(opts) {
+		if convert {
+			fmt.Fprint(os.Stdout, mustHelp("convert"))
+		} else {
+			fmt.Fprint(os.Stdout, mustHelp("encrypt"))
+		}
+		return 0, nil
+	}
 	warnShort(opts)
 	usage := "pogo encrypt needs the plaintext file to read.\nExample: pogo encrypt .env\nExample with a custom output name: pogo encrypt .env -o secrets.enc"
 	if convert {
@@ -277,6 +295,10 @@ func cmdDecrypt(opts options) (int, error) {
 		return 1, err
 	}
 	if !ok {
+		if isBareInvocation(opts) {
+			fmt.Fprint(os.Stdout, mustHelp("decrypt"))
+			return 0, nil
+		}
 		return 1, missingEnc(enc)
 	}
 	if !toStdout {
@@ -340,6 +362,10 @@ func cmdKeys(opts options) (int, error) {
 		return 1, err
 	}
 	if !ok {
+		if isBareInvocation(opts) {
+			fmt.Fprint(os.Stdout, mustHelp("keys"))
+			return 0, nil
+		}
 		return 1, missingEnc(enc)
 	}
 	pass, code, err := acquire(opts, true, false, openPrompt(), "", enc)
@@ -406,6 +432,10 @@ func cmdRekey(opts options) (int, error) {
 		return 1, err
 	}
 	if !ok {
+		if isBareInvocation(opts) {
+			fmt.Fprint(os.Stdout, mustHelp("rekey"))
+			return 0, nil
+		}
 		return 1, missingEnc(enc)
 	}
 	oldPass, code, err := acquire(opts, true, false, currentPrompt(enc), "", enc)
